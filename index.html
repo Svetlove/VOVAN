@@ -203,13 +203,23 @@
             height: 60px;
             background-color: var(--ad-bg);
             display: flex;
-            justify-content: flex-start;
+            justify-content: center;
             align-items: center;
-            padding-left: 20px;
-            color: var(--text-sub);
-            font-size: 14px;
+            padding: 0 15px;
             border-top: 1px solid rgba(255,255,255,0.05);
             z-index: 100;
+            text-align: center;
+        }
+
+        .ad-banner a {
+            color: var(--text-sub);
+            text-decoration: none;
+            font-size: 13px;
+            transition: color 0.2s;
+        }
+
+        .ad-banner a:active {
+            color: var(--text-main);
         }
 
     </style>
@@ -263,9 +273,21 @@
     </div>
 
     <!-- Рекламный баннер -->
-    <div class="ad-banner">Реклама</div>
+    <div class="ad-banner">
+        <a href="https://t.me/isvetlove" target="_blank">Здесь могла быть ваша реклама, telegram @isvetlove</a>
+    </div>
 
     <script>
+        // Подключаем MP3 файлы (они должны лежать в той же папке, что и index.html)
+        const soundHello = new Audio('hello.mp3');
+        const soundTrade = new Audio('trade.mp3');
+        const soundDone = new Audio('done.mp3');
+        
+        // Предзагрузка звуков для быстрого воспроизведения
+        soundHello.preload = 'auto';
+        soundTrade.preload = 'auto';
+        soundDone.preload = 'auto';
+
         // Функция переключения экранов
         function showScreen(screenId) {
             document.querySelectorAll('.screen').forEach(screen => {
@@ -274,72 +296,51 @@
             document.getElementById(screenId).classList.add('active');
         }
 
-        // Функция озвучки (Web Speech API) - ОБНОВЛЕНА (Бас)
-        function speak(text) {
-            if ('speechSynthesis' in window) {
-                window.speechSynthesis.cancel(); // Сбрасываем предыдущую фразу
-                
-                const utterance = new SpeechSynthesisUtterance(text);
-                utterance.lang = 'ru-RU';
-                
-                // --- НАСТРОЙКИ БАСА ---
-                utterance.pitch = 0.5; // Понижаем тон (0.1 — очень низкий, 2 — писклявый). 0.5 дает эффект баса.
-                utterance.rate = 0.85; // Чуть замедляем речь, чтобы звучало солиднее и увереннее
-                
-                // Ищем мужской голос
-                const voices = window.speechSynthesis.getVoices();
-                
-                // На iPhone мужской русский голос обычно называется Yuri (Юрий), Pavel или просто Male.
-                const maleVoice = voices.find(voice => 
-                    voice.lang.includes('ru') && 
-                    (voice.name.includes('Yuri') || voice.name.includes('Pavel') || voice.name.includes('Maxim') || voice.name.includes('Male'))
-                );
-                
-                // Если нашли мужской — используем его. Если нет — берем любой русский.
-                if (maleVoice) {
-                    utterance.voice = maleVoice;
-                } else {
-                    const ruVoice = voices.find(voice => voice.lang.includes('ru'));
-                    if (ruVoice) utterance.voice = ruVoice;
-                }
-                
-                window.speechSynthesis.speak(utterance);
-            }
+        // Функция воспроизведения звука
+        function playSound(audioObj) {
+            audioObj.currentTime = 0; // Сброс на начало
+            audioObj.play().catch(e => console.log('Ошибка воспроизведения (нужен клик):', e));
         }
 
         // Сценарий 1: Нажатие "Позвонить"
         function startCall() {
-            // "Разогреваем" синтезатор речи (важно для iOS)
-            if ('speechSynthesis' in window) {
-                window.speechSynthesis.speak(new SpeechSynthesisUtterance(''));
-            }
-            
+            // ХИТРОСТЬ ДЛЯ IPHONE: iOS блокирует аудио, если оно запускается не по клику.
+            // Мы запускаем еле слышный звук и сразу останавливаем его, чтобы "разблокировать" аудио-движок.
+            soundHello.volume = 0.01;
+            soundHello.play().then(() => {
+                soundHello.pause();
+                soundHello.currentTime = 0;
+                soundHello.volume = 1.0;
+            }).catch(()=>{});
+
             showScreen('screen-calling');
             
             // Через 2.5 секунды переходим на экран "Вован слушает"
             setTimeout(() => {
                 showScreen('screen-listening');
-                speak("Алло, Вован слушает");
+                playSound(soundHello); // Играет "Алло, Вован слушает"
             }, 2500);
         }
 
         // Сценарий 2: Нажатие "Отправить запрос"
         function askRequest() {
             showScreen('screen-return');
-            speak("А что взамен?");
+            playSound(soundTrade); // Играет "А что взамен?"
         }
 
         // Сценарий 3: Нажатие "Завершить звонок"
         function finishCall() {
             showScreen('screen-done');
-            speak("Сделка заключена, будет исполнено");
+            playSound(soundDone); // Играет "Сделка заключена"
         }
 
         // Сценарий 4: Нажатие "Позвонить ещё раз"
         function resetApp() {
-            if ('speechSynthesis' in window) {
-                window.speechSynthesis.cancel(); // Останавливаем речь, если вдруг играет
-            }
+            // Останавливаем все звуки, если вдруг что-то играет
+            soundHello.pause();
+            soundTrade.pause();
+            soundDone.pause();
+            
             showScreen('screen-start');
         }
 
